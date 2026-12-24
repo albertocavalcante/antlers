@@ -123,7 +123,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
@@ -275,7 +275,7 @@ jobs:
           fi
 
           DATE=$(date +%Y%m%d)
-          VERSION="0.0.0~nightly.${DATE}.${{ needs.check-changes.outputs.short_sha }}"
+          VERSION="0.0.0~nightly.${DATE}.${NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA}"
 
           # Generate control file from template
           export BINARY_NAME="${{ env.BINARY_NAME }}"
@@ -287,6 +287,8 @@ jobs:
 
           dpkg-deb --build pkg "${{ env.BINARY_NAME }}_${VERSION}_${{ matrix.arch }}.deb"
           sha256sum ./*.deb > "${{ env.BINARY_NAME }}_${VERSION}_${{ matrix.arch }}.deb.sha256"
+        env:
+          NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA: ${{ needs.check-changes.outputs.short_sha }}
 
       - name: Upload DEB package
         if: steps.check.outputs.exists == 'true'
@@ -366,7 +368,7 @@ jobs:
 
           DATE=$(date +%Y%m%d)
           VERSION="0.0.0"
-          RELEASE="0.nightly.${DATE}.${{ needs.check-changes.outputs.short_sha }}"
+          RELEASE="0.nightly.${DATE}.${NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA}"
 
           # Generate spec file from template
           export BINARY_NAME="${{ env.BINARY_NAME }}"
@@ -383,6 +385,8 @@ jobs:
 
           cp rpmbuild/RPMS/${{ matrix.arch }}/*.rpm ./
           sha256sum ./*.rpm > "${{ env.BINARY_NAME }}-${VERSION}-${RELEASE}.${{ matrix.arch }}.rpm.sha256"
+        env:
+          NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA: ${{ needs.check-changes.outputs.short_sha }}
 
       - name: Upload RPM package
         if: steps.check.outputs.exists == 'true'
@@ -503,9 +507,10 @@ jobs:
         if: steps.assets.outputs.exists == 'true'
         env:
           GH_TOKEN: ${{ steps.eukia.outputs.token }}
+          NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA: ${{ needs.check-changes.outputs.short_sha }}
         run: |
           # Extract SHA256 hashes from checksum files
-          SHORT_SHA="${{ needs.check-changes.outputs.short_sha }}"
+          SHORT_SHA="${NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA}"
           SHA256_DARWIN_ARM64=$(awk '{print $1}' release-assets/antlers-darwin-arm64.tar.gz.sha256)
           SHA256_DARWIN_AMD64=$(awk '{print $1}' release-assets/antlers-darwin-amd64.tar.gz.sha256)
           SHA256_LINUX_ARM64=$(awk '{print $1}' release-assets/antlers-linux-aarch64.tar.gz.sha256)
