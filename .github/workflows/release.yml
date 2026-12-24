@@ -79,7 +79,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
@@ -113,6 +113,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-release-${{ matrix.target }}-
             ${{ runner.os }}-cargo-
+          lookup-only: true
 
       - name: Build release binaries
         run: cargo build --release --target ${{ matrix.target }} -p antlers-cli -p antlers-resolve
@@ -224,14 +225,16 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         id: version
         run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            VERSION="${{ inputs.tag }}"
+          if [ -n "${INPUTS_TAG}" ]; then
+            VERSION="${INPUTS_TAG}"
           else
             VERSION="${GITHUB_REF#refs/tags/}"
           fi
           # Remove 'v' prefix if present
           VERSION="${VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_TAG: ${{ inputs.tag }}
 
       - name: Build DEB package
         if: steps.check.outputs.exists == 'true'
@@ -247,14 +250,16 @@ jobs:
 
           # Generate control file from template
           export BINARY_NAME="${{ env.BINARY_NAME }}"
-          export VERSION="${{ steps.version.outputs.version }}"
+          export VERSION="${STEPS_VERSION_OUTPUTS_VERSION}"
           export ARCH="${{ matrix.arch }}"
           export SUMMARY_SUFFIX=""
           export DESCRIPTION_EXTRA=""
           envsubst < packaging/deb/control.in > pkg/DEBIAN/control
 
-          dpkg-deb --build pkg ${{ env.BINARY_NAME }}_${{ steps.version.outputs.version }}_${{ matrix.arch }}.deb
-          sha256sum ${{ env.BINARY_NAME }}_${{ steps.version.outputs.version }}_${{ matrix.arch }}.deb > ${{ env.BINARY_NAME }}_${{ steps.version.outputs.version }}_${{ matrix.arch }}.deb.sha256
+          dpkg-deb --build pkg "${{ env.BINARY_NAME }}_${STEPS_VERSION_OUTPUTS_VERSION}_${{ matrix.arch }}.deb"
+          sha256sum "${{ env.BINARY_NAME }}_${STEPS_VERSION_OUTPUTS_VERSION}_${{ matrix.arch }}.deb" > "${{ env.BINARY_NAME }}_${STEPS_VERSION_OUTPUTS_VERSION}_${{ matrix.arch }}.deb.sha256"
+        env:
+          STEPS_VERSION_OUTPUTS_VERSION: ${{ steps.version.outputs.version }}
 
       - name: Upload DEB package
         if: steps.check.outputs.exists == 'true'
@@ -331,14 +336,16 @@ jobs:
         if: steps.check.outputs.exists == 'true'
         id: version
         run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            VERSION="${{ inputs.tag }}"
+          if [ -n "${INPUTS_TAG}" ]; then
+            VERSION="${INPUTS_TAG}"
           else
             VERSION="${GITHUB_REF#refs/tags/}"
           fi
           # Remove 'v' prefix if present
           VERSION="${VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        env:
+          INPUTS_TAG: ${{ inputs.tag }}
 
       - name: Build RPM package
         if: steps.check.outputs.exists == 'true'
@@ -352,7 +359,7 @@ jobs:
 
           # Generate spec file from template
           export BINARY_NAME="${{ env.BINARY_NAME }}"
-          export VERSION="${{ steps.version.outputs.version }}"
+          export VERSION="${STEPS_VERSION_OUTPUTS_VERSION}"
           export RELEASE="1"
           export SUMMARY_SUFFIX=""
           export DESCRIPTION_EXTRA=""
@@ -364,7 +371,9 @@ jobs:
                    -bb rpmbuild/SPECS/${{ env.BINARY_NAME }}.spec
 
           cp rpmbuild/RPMS/${{ matrix.arch }}/*.rpm ./
-          sha256sum ./*.rpm > ${{ env.BINARY_NAME }}-${{ steps.version.outputs.version }}-1.${{ matrix.arch }}.rpm.sha256
+          sha256sum ./*.rpm > "${{ env.BINARY_NAME }}-${STEPS_VERSION_OUTPUTS_VERSION}-1.${{ matrix.arch }}.rpm.sha256"
+        env:
+          STEPS_VERSION_OUTPUTS_VERSION: ${{ steps.version.outputs.version }}
 
       - name: Upload RPM package
         if: steps.check.outputs.exists == 'true'
@@ -410,11 +419,13 @@ jobs:
       - name: Determine tag
         id: tag
         run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          if [ -n "${INPUTS_TAG}" ]; then
+            echo "tag=${INPUTS_TAG}" >> "$GITHUB_OUTPUT"
           else
             echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
           fi
+        env:
+          INPUTS_TAG: ${{ inputs.tag }}
 
       - name: Generate release notes
         id: notes
@@ -465,7 +476,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
 
@@ -482,6 +493,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-publish-
             ${{ runner.os }}-cargo-
+          lookup-only: true
 
       # Publish crates in dependency order with delays for index updates
       - name: Publish gav

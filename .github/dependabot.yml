@@ -25,6 +25,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    cooldown:
+      default-days: 7
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -44,6 +46,8 @@ updates:
       github-actions:
         patterns:
           - "*"
+    cooldown:
+      default-days: 7
 
   # npm dependencies (for custom actions)
   - package-ecosystem: "npm"
@@ -62,3 +66,5 @@ updates:
       npm-deps:
         patterns:
           - "*"
+    cooldown:
+      default-days: 7
